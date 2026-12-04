@@ -83,3 +83,49 @@ html.beat-3 .radio-eq i:nth-child(1),html.beat-2 .radio-eq i:nth-child(2),html.b
   .deck-media-header~.deck-toolbar{gap:3px}
   .deck-media-header~.deck-toolbar>.deck-button{flex:1;min-width:0;min-height:26px;padding:0}
 }
+
+/* Keep each name inside its button. Scroll the output heading with the devices
+   so a wrapped heading cannot squeeze the list down to zero height. */
+.deck-chooser-vertical > .deck-button { flex: none; word-break: break-word; }
+.control-deck.w-audio-outputs { overflow-y: auto; }
+.w-audio-outputs > .deck-chooser-vertical { flex: none; overflow: visible; }
+.w-audio-outputs .deck-chooser-vertical > .deck-button {
+  font-size: 12px; line-height: 1.25; padding: 3px;
+}
+
+/* Keep playback controls reachable on short panels and at large text sizes. */
+.control-deck.w-media-remote, .control-deck.w-media-modes, .control-deck.w-media-seek {
+  gap: 2px; overflow-y: auto;
+}
+.w-media-remote > .w-title ~ *, .w-media-modes > * { flex-shrink: 0; }
+.w-media-remote > .w-title ~ .deck-caption, .w-media-modes .deck-caption, .w-media-seek .deck-caption {
+  line-height: 1.2; word-break: break-word; overflow-wrap: anywhere;
+}
+.control-deck.w-media-modes { padding-top: 6px; padding-bottom: 6px; }
+.w-media-modes .deck-toolbar { gap: 3px; }
+.w-media-modes .deck-button, .w-media-remote > .w-title ~ .deck-toolbar .deck-button {
+  min-width: 0; padding: 3px; word-break: break-word; overflow-wrap: anywhere;
+}
+.w-media-remote > .w-title ~ .deck-toolbar .deck-button { flex: 1; }
+.w-media-modes .deck-button { flex: 1 1 auto; font-size: 12px; }
+@container (max-height: 135px) {
+  .w-media-remote > .w-title ~ .deck-track, .w-media-modes .deck-track, .w-media-seek .deck-track {
+    font-size: 14px; line-height: 1.2;
+  }
+  .w-media-modes .deck-caption { font-size: 11px; }
+}
+
+.w-media-modes > .w-title, .w-media-remote > .w-title, .w-audio-outputs > .w-title {
+  white-space: normal; overflow-wrap: anywhere;
+}
+
+/* Put elapsed time beside the heading and reserve a full row for scrubbing. */
+.control-deck.w-media-seek {
+  display: grid; grid-template-columns: minmax(0, 1fr) fit-content(50%);
+  align-content: start; column-gap: 6px;
+}
+.w-media-seek > .w-title { grid-column: 1; grid-row: 1; white-space: normal; overflow-wrap: anywhere; }
+.w-media-seek > .deck-value { grid-column: 2; grid-row: 1; font-size: 13px; overflow-wrap: anywhere; }
+.w-media-seek > .deck-track, .w-media-seek > .deck-caption, .w-media-seek > .deck-slider { grid-column: 1 / -1; }
+.w-media-seek > .deck-toolbar:empty { display: none; }
+.w-media-seek > input.deck-slider { margin: 0; }

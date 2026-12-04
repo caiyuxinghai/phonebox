@@ -11,6 +11,50 @@ async function show(page, type, options = {}, { w = 12, h = 6, widgets = [] } = 
   await expect(page.locator('body')).not.toHaveClass(/night/);
 }
 
+test('a vertical output button contains every line of a long device name', async ({ page }) => {
+  const name = 'Q27G10ZE (NVIDIA High Definition Audio)';
+  await show(page, 'audio-outputs', { labels: 'Desk speakers = ' + name });
+  const box = page.locator('.w-audio-outputs');
+  await expect(box.getByText(name, { exact: true })).toHaveCount(1);
+  const fits = await box.evaluate(el => {
+    el.style.cssText += ';width:142px;height:103px';
+    const buttons = [...el.querySelectorAll('.deck-button')];
+    return buttons.length > 1 && buttons.every(button => {
+      const text = document.createRange();
+      text.selectNodeContents(button);
+      const r = text.getBoundingClientRect(), b = button.getBoundingClientRect();
+      return r.top >= b.top - 1 && r.bottom <= b.bottom + 1 && r.left >= b.left - 1 && r.right <= b.right + 1;
+    });
+  });
+  expect(fits).toBe(true);
+  await box.getByRole('button', { name: 'Headphones', exact: true }).click();
+  await expect(box.getByRole('button', { name: 'Headphones', exact: true })).toHaveAttribute('aria-pressed', 'true');
+});
+
+for (const [type, width, selector] of [
+  ['media-seek', 298, '.deck-value'],
+  ['media-modes', 142, '.deck-toolbar'],
+  ['media-remote', 298, '.deck-toolbar'],
+]) {
+  test(type + ' keeps its controls reachable on a short panel', async ({ page }) => {
+    await show(page, type);
+    const box = page.locator('.w-' + type);
+    await expect(box.locator('.deck-track')).toHaveText('Midnight Circuit');
+    const reachable = await box.evaluate((el, { width, selector }) => {
+      el.style.cssText += ';width:' + width + 'px;height:103px';
+      for (const scale of [1, 1.5]) {
+        el.style.setProperty('--widget-font-scale', String(scale));
+        if (el.scrollHeight > el.clientHeight + 1 && getComputedStyle(el).overflowY !== 'auto') return false;
+        el.scrollTop = el.scrollHeight;
+        if (el.querySelector(selector).getBoundingClientRect().bottom > el.getBoundingClientRect().bottom + 1) return false;
+        if (el.scrollWidth > el.clientWidth + 1) return false;
+      }
+      return true;
+    }, { width, selector });
+    expect(reachable).toBe(true);
+  });
+}
+
 test('application mixer changes only the chosen session and reports its actual state', async ({ page }) => {
   await show(page, 'audio-mixer');
   const spotify = page.getByRole('slider', { name: 'Spotify volume', exact: true });
