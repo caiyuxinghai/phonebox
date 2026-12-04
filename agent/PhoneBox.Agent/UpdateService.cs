@@ -193,7 +193,11 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
                     + (adb.UsbProblem ?? "Connect the phone over USB, or choose its Wi-Fi ADB address under Phone to use (a phone over Wi-Fi is used only when it is picked there), then try again.");
                 log.LogWarning("{Msg}", _error);
             }
-            if (s.AgentUpdate && CanUpdateAgent && !(automatic && RunningInBundle && _bundleFailedVersion is { } failed1 && failed1 == _latest?.Version))
+            // Keep the installed Windows widget catalog when a stock update arrives. Manual agent and phone updates still work.
+            var preserveWindowsWidgetCatalog = automatic && OperatingSystem.IsWindows()
+                && File.Exists(Path.Combine(AppContext.BaseDirectory, "enable-launcher-apps"));
+            if (s.AgentUpdate && CanUpdateAgent && !preserveWindowsWidgetCatalog
+                && !(automatic && RunningInBundle && _bundleFailedVersion is { } failed1 && failed1 == _latest?.Version))
             {
                 attempted = true;
                 if (RunningInBundle) await UpdateBundleAsync(ct);

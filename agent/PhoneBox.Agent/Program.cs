@@ -8,6 +8,13 @@ var endpoint = AgentEndpoint.FromArgs(args);
 var Port = endpoint.Port;
 string[] SameOrigins = [$"http://127.0.0.1:{Port}", $"http://localhost:{Port}"];
 
+// Only a local installation can enable the paired phone's Windows installed-app picker.
+if (OperatingSystem.IsWindows() && (args.Contains("--widget-apps")
+    || File.Exists(Path.Combine(AppContext.BaseDirectory, "enable-launcher-apps"))))
+{
+    Environment.SetEnvironmentVariable("PHONEBOX_WIDGET_APPS", "1");
+}
+
 // Older installers expect one line. The paired flag lets new installers ask even an old agent without starting it.
 if (args.Contains("--print-install-dir"))
 {
@@ -58,7 +65,7 @@ var usb = new UsbLink(UsbLink.FreeLoopbackPort(), Lan.Fingerprint(usbCert));
 
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
-    Args = args,
+    Args = args.Where(arg => arg != "--widget-apps").ToArray(),
     ContentRootPath = AppContext.BaseDirectory,
 });
 builder.WebHost.ConfigureKestrel(k =>

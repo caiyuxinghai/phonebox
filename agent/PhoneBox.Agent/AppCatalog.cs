@@ -10,8 +10,7 @@ public sealed record AppEntry(string Id, string Name, string Path);
 /// <summary>
 /// The applications installed on the computer, for the All apps widget: the list, their icons and opening one.
 /// The phone only ever sends an app's id; the agent looks it up in its own scan, so a request cannot name a path or a
-/// command. Opening apps is allowed only while an All apps widget is on one of the pages. macOS (app bundles) and Linux
-/// (the menu's launchers, see AppCatalog.Linux.cs).
+/// command. Opening apps requires the All apps widget or explicit Windows opt-in.
 /// </summary>
 public sealed partial class AppCatalog(ConfigStore config, ILogger<AppCatalog> log)
 {
@@ -45,17 +44,27 @@ public sealed partial class AppCatalog(ConfigStore config, ILogger<AppCatalog> l
         ? ["/Applications", "/System/Applications", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Applications")]
         : [];
 
-    public static bool Supported => OperatingSystem.IsMacOS() || OperatingSystem.IsLinux();
+    public static bool Supported =>
+#if WINDOWS
+        OperatingSystem.IsWindows() ||
+#endif
+        OperatingSystem.IsMacOS() || OperatingSystem.IsLinux();
 
     /// <summary>Convert all icons in the background after a scan (off in tests, which scan fake bundles).</summary>
     internal bool WarmIcons { get; init; } = true;
 
     /// <summary>Only while an All apps widget is on a page that is shown (like AllowKill): hiding the page turns opening off.</summary>
-    public bool OpenAllowed() => config.Get().Widgets(enabledPagesOnly: true).Any(w => w.Type == WidgetType);
+    public bool OpenAllowed() =>
+#if WINDOWS
+        (OperatingSystem.IsWindows() && Environment.GetEnvironmentVariable("PHONEBOX_WIDGET_APPS") == "1") ||
+#endif
+        config.Get().Widgets(enabledPagesOnly: true).Any(w => w.Type == WidgetType);
 
     /// <summary>The installed apps by name. The first call scans; later calls return the last scan and rescan in the background.</summary>
     public IReadOnlyList<AppEntry> List()
     {
+        // Keep the Windows inventory private until the computer owner enables this feature.
+        if (OperatingSystem.IsWindows() && !OpenAllowed()) return [];
         bool first;
         lock (_lock) first = _byId.Count == 0 && _scannedAt < 0;
         if (first) { Rescan(); return _apps; }
@@ -67,6 +76,7 @@ public sealed partial class AppCatalog(ConfigStore config, ILogger<AppCatalog> l
     public AppEntry? Find(string id)
     {
         if (string.IsNullOrEmpty(id)) return null;
+        if (OperatingSystem.IsWindows() && !OpenAllowed()) return null;
         List();
         lock (_lock) return _byId.GetValueOrDefault(id);
     }
@@ -78,6 +88,11 @@ public sealed partial class AppCatalog(ConfigStore config, ILogger<AppCatalog> l
     {
         var found = new Dictionary<string, AppEntry>(StringComparer.Ordinal);
         var icons = new Dictionary<string, string?>(StringComparer.Ordinal);
+#if WINDOWS
+        if (OperatingSystem.IsWindows())
+            foreach (var entry in WindowsApps())
+                found.TryAdd(entry.Id, entry);
+#endif
         if (OperatingSystem.IsLinux() || LinuxDirs is not null)
             foreach (var l in ReadLaunchers(LinuxDirs ?? LinuxRoots(), Environment.GetEnvironmentVariable("XDG_CURRENT_DESKTOP"), Language()))
             {
@@ -98,7 +113,8 @@ public sealed partial class AppCatalog(ConfigStore config, ILogger<AppCatalog> l
             _linuxIcons = icons;
             _scannedAt = Environment.TickCount64;
         }
-        if (Supported && WarmIcons && Interlocked.CompareExchange(ref _warming, 1, 0) == 0)
+        // Windows shell icons are read on demand to avoid opening every app's icon source on startup.
+        if (Supported && !OperatingSystem.IsWindows() && WarmIcons && Interlocked.CompareExchange(ref _warming, 1, 0) == 0)
             _ = Task.Run(async () => { try { await WarmIconsAsync(list); } finally { Volatile.Write(ref _warming, 0); } });
     }
 
@@ -139,9 +155,17 @@ public sealed partial class AppCatalog(ConfigStore config, ILogger<AppCatalog> l
     /// <summary>Opens (or brings forward) an app from the last scan; returns an error message, or null when it worked.</summary>
     public string? Open(string id, CancellationToken ct = default)
     {
-        if (!Supported) return "Opening apps is supported on macOS and Linux only";
+        if (!Supported) return "Opening apps is not supported on this platform";
         if (!OpenAllowed()) return "Add an All apps widget to a page to open apps from the phone";
         if (Find(id) is not { } app) return "Unknown app";
+#if WINDOWS
+        if (OperatingSystem.IsWindows())
+        {
+            var opened = OpenWindows(app, ct);
+            log.LogInformation("app {Name} opened from the phone: {Result}", app.Name, opened ? "ok" : "failed");
+            return opened ? null : $"Could not open {app.Name}";
+        }
+#endif
         if (OperatingSystem.IsLinux())
         {
             if (!File.Exists(app.Path)) return $"{app.Name} is no longer installed";
@@ -202,6 +226,9 @@ public sealed partial class AppCatalog(ConfigStore config, ILogger<AppCatalog> l
 
     private static byte[]? MakeIcon(AppEntry app)
     {
+#if WINDOWS
+        if (OperatingSystem.IsWindows()) return WindowsIcon(app);
+#endif
         var dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "phonebox-app-icons");
         var id = IdOf(app.Path);
         // converters write to names of their own; only a finished PNG is moved (renamed) to the cached name, so a reader
