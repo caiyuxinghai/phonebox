@@ -44,27 +44,28 @@ public sealed partial class AppCatalog(ConfigStore config, ILogger<AppCatalog> l
         ? ["/Applications", "/System/Applications", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Applications")]
         : [];
 
-    public static bool Supported =>
+    private static bool IsWindowsCatalog =>
 #if WINDOWS
-        OperatingSystem.IsWindows() ||
+        OperatingSystem.IsWindows();
+#else
+        false;
 #endif
-        OperatingSystem.IsMacOS() || OperatingSystem.IsLinux();
+
+    public static bool Supported => IsWindowsCatalog || OperatingSystem.IsMacOS() || OperatingSystem.IsLinux();
 
     /// <summary>Convert all icons in the background after a scan (off in tests, which scan fake bundles).</summary>
     internal bool WarmIcons { get; init; } = true;
 
     /// <summary>Only while an All apps widget is on a page that is shown (like AllowKill): hiding the page turns opening off.</summary>
     public bool OpenAllowed() =>
-#if WINDOWS
-        (OperatingSystem.IsWindows() && Environment.GetEnvironmentVariable("PHONEBOX_WIDGET_APPS") == "1") ||
-#endif
+        (IsWindowsCatalog && Environment.GetEnvironmentVariable("PHONEBOX_WIDGET_APPS") == "1") ||
         config.Get().Widgets(enabledPagesOnly: true).Any(w => w.Type == WidgetType);
 
     /// <summary>The installed apps by name. The first call scans; later calls return the last scan and rescan in the background.</summary>
     public IReadOnlyList<AppEntry> List()
     {
         // Keep the Windows inventory private until the computer owner enables this feature.
-        if (OperatingSystem.IsWindows() && !OpenAllowed()) return [];
+        if (IsWindowsCatalog && !OpenAllowed()) return [];
         bool first;
         lock (_lock) first = _byId.Count == 0 && _scannedAt < 0;
         if (first) { Rescan(); return _apps; }
@@ -76,7 +77,7 @@ public sealed partial class AppCatalog(ConfigStore config, ILogger<AppCatalog> l
     public AppEntry? Find(string id)
     {
         if (string.IsNullOrEmpty(id)) return null;
-        if (OperatingSystem.IsWindows() && !OpenAllowed()) return null;
+        if (IsWindowsCatalog && !OpenAllowed()) return null;
         List();
         lock (_lock) return _byId.GetValueOrDefault(id);
     }
@@ -114,7 +115,7 @@ public sealed partial class AppCatalog(ConfigStore config, ILogger<AppCatalog> l
             _scannedAt = Environment.TickCount64;
         }
         // Windows shell icons are read on demand to avoid opening every app's icon source on startup.
-        if (Supported && !OperatingSystem.IsWindows() && WarmIcons && Interlocked.CompareExchange(ref _warming, 1, 0) == 0)
+        if (Supported && !IsWindowsCatalog && WarmIcons && Interlocked.CompareExchange(ref _warming, 1, 0) == 0)
             _ = Task.Run(async () => { try { await WarmIconsAsync(list); } finally { Volatile.Write(ref _warming, 0); } });
     }
 
