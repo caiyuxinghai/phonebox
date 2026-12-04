@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="7dp"
+    android:background="@drawable/pb_shortcut_background">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="24dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:paddingStart="3dp"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:text="@string/pb_shortcut_heading"
+            android:textColor="#DCEAF7"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/pb_widget_edit"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:minWidth="38dp"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:gravity="center"
+            android:text="@string/pb_shortcut_edit"
+            android:textColor="#72E3CF"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/pb_widget_grid"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/pb_widget_slot_1"
+                style="@style/PbShortcutSlot"
+                android:text="Terminal" />
+
+            <TextView
+                android:id="@+id/pb_widget_slot_2"
+                style="@style/PbShortcutSlot"
+                android:text="Chrome" />
+
+            <TextView
+                android:id="@+id/pb_widget_slot_3"
+                style="@style/PbShortcutSlot"
+                android:text="Steam" />
+
+            <TextView
+                android:id="@+id/pb_widget_slot_4"
+                style="@style/PbShortcutSlot"
+                android:text="Settings" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/pb_widget_slot_5"
+                style="@style/PbShortcutSlot"
+                android:text="Snip" />
+
+            <TextView
+                android:id="@+id/pb_widget_slot_6"
+                style="@style/PbShortcutSlot"
+                android:text="Explorer" />
+
+            <TextView
+                android:id="@+id/pb_widget_slot_7"
+                style="@style/PbShortcutSlot"
+                android:text="VS Code" />
+
+            <TextView
+                android:id="@+id/pb_widget_slot_8"
+                style="@style/PbShortcutSlot"
+                android:text="Calc" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/pb_widget_empty"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:text="@string/pb_shortcut_choose"
+        android:textColor="#DCEAF7"
+        android:textSize="13sp"
+        android:visibility="gone" />
+</LinearLayout>

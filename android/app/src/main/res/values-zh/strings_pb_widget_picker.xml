@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_picker_title">选择电脑操作</string>
+    <string name="pb_picker_back">返回</string>
+    <string name="pb_picker_search">搜索名称</string>
+    <string name="pb_picker_shortcuts">已设快捷键</string>
+    <string name="pb_picker_apps">电脑应用</string>
+    <string name="pb_picker_rename">修改外观</string>
+    <string name="pb_picker_clear">清空格子</string>
+    <string name="pb_picker_no_results">没有匹配的结果，试试其他名称。</string>
+    <string name="pb_picker_no_connection">暂时没有内容。连上电脑后，返回刷新列表。</string>
+    <string name="pb_picker_no_apps">暂无应用。请在电脑端 PhoneBox 设置中检查手机是否可查看应用列表。</string>
+    <string name="pb_picker_no_shortcuts">还没有快捷键。请到电脑上的 PhoneBox 设置中添加。</string>
+    <string name="pb_picker_custom_help">便携软件、文件、网页或自定义操作，可在电脑端 PhoneBox 的「设置 → 快捷键」添加，然后刷新。</string>
+    <plurals name="pb_picker_results"><item quantity="other">%d 项结果</item></plurals>
+</resources>

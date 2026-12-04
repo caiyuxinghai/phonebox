@@ -3,6 +3,7 @@ package net.oxog.phonebox.deskpanel
 import android.content.Context
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.webkit.WebViewCompat
 import org.json.JSONArray
@@ -102,6 +103,12 @@ class AgentLink(private val context: Context) {
 
     internal fun activePc(): Pc? = pcs.firstOrNull { it.id == activeId } ?: pcs.firstOrNull()
     internal fun getPinnedFactory(pin: String): SSLSocketFactory = pinnedFactory(pin)
+
+    /** A launcher shortcut belongs to the paired computer it came from, regardless of which PC is now active. */
+    internal fun requestWidget(computerId: String, method: String, path: String): Reply? {
+        val pc = pcs.firstOrNull { it.id == computerId } ?: return null
+        return wifi(method, path, 3000, null, null, target = pc, deadlineMs = SystemClock.elapsedRealtime() + 6500)
+    }
 
     /** The paired computers for the panel: [{"id", "name", "active"}]. */
     fun pcsJson(): String {
@@ -553,7 +560,7 @@ class AgentLink(private val context: Context) {
 
     /** Over Wi-Fi to the active computer, or to [target] when a caller must reach one particular computer. */
     private fun wifi(method: String, pathAndQuery: String, readTimeout: Int, body: ByteArray?, contentType: String?, target: Pc? = null,
-                     headers: Map<String, String> = emptyMap()): Reply? {
+                     headers: Map<String, String> = emptyMap(), deadlineMs: Long? = null): Reply? {
         val pc = target ?: activePc() ?: return null
         val hosts = addresses(pc)
         val token = pc.token
@@ -571,14 +578,18 @@ class AgentLink(private val context: Context) {
         // (preferredHost indexes the active computer's addresses, so another computer neither uses nor sets it)
         val order = hosts.indices.sortedBy { if (target == null && it == preferredHost) -1 else it }
         for (i in order) {
+            val remaining = deadlineMs?.minus(SystemClock.elapsedRealtime())
+            if (remaining != null && remaining < 300) break
+            val connectTimeout = if (remaining == null) 1500 else minOf(1500L, remaining / 2).toInt()
+            val replyTimeout = if (remaining == null) readTimeout else minOf(readTimeout.toLong(), remaining - connectTimeout).toInt()
             try {
                 val c = URL("https://${hosts[i]}:$port$pathAndQuery").openConnection() as HttpsURLConnection
                 c.sslSocketFactory = f
                 c.hostnameVerifier = PINNED_HOSTNAME_VERIFIER // identity is the pinned certificate
-                c.connectTimeout = 1500
+                c.connectTimeout = connectTimeout
                 c.setRequestProperty("Authorization", "Bearer $token")
                 headers.forEach { (name, value) -> c.setRequestProperty(name, value) }
-                val r = send(c, method, readTimeout, body, contentType)
+                val r = send(c, method, replyTimeout, body, contentType, postTimeout = if (deadlineMs == null) 30000 else replyTimeout)
                 if (target == null) preferredHost = i
                 return r
             } catch (e: Exception) {
@@ -593,8 +604,9 @@ class AgentLink(private val context: Context) {
     private fun send(c: HttpURLConnection, method: String, readTimeout: Int = 4000): Reply =
         send(c, method, readTimeout, null, null)
 
-    private fun send(c: HttpURLConnection, method: String, readTimeout: Int, body: ByteArray?, contentType: String?): Reply = try {
-        exchange(c, method, readTimeout, body, contentType)
+    private fun send(c: HttpURLConnection, method: String, readTimeout: Int, body: ByteArray?, contentType: String?,
+                     postTimeout: Int = 30000): Reply = try {
+        exchange(c, method, readTimeout, body, contentType, postTimeout)
     } catch (e: Exception) {
         // A failed request frees its socket now instead of when the garbage collector gets to it: on Android 6 each
         // TLS socket also holds two pipe descriptors, and the system's TLS code aborts the app once 1024 are open (#389).
@@ -602,7 +614,8 @@ class AgentLink(private val context: Context) {
         throw e
     }
 
-    private fun exchange(c: HttpURLConnection, method: String, readTimeout: Int, body: ByteArray?, contentType: String?): Reply {
+    private fun exchange(c: HttpURLConnection, method: String, readTimeout: Int, body: ByteArray?, contentType: String?,
+                         postTimeout: Int): Reply {
         // every POST acts on the computer (a container restart, a Home Assistant switch, a macro): none may run twice
         val controlPost = method == "POST"
         c.instanceFollowRedirects = false
@@ -612,7 +625,7 @@ class AgentLink(private val context: Context) {
         c.setRequestProperty("X-PhoneBox-Model", deviceModel)
         if (webViewInfo.isNotEmpty()) c.setRequestProperty("X-PhoneBox-WebView", webViewInfo)
         // A workflow or service restart can take longer than a state poll.
-        c.readTimeout = if (controlPost) 30000 else readTimeout
+        c.readTimeout = if (controlPost) postTimeout else readTimeout
         c.useCaches = false
         if (method == "POST") {
             c.doOutput = true

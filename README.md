@@ -2,6 +2,8 @@
 
 <h1 align="center">PhoneBox</h1>
 
+This community fork adds Android home-screen shortcuts and fixes several small-screen layout issues. For installation, supported devices, and build instructions, see [the community release guide](docs/COMMUNITY-WIDGETS.md). The original project is [ersinkoc/phonebox](https://github.com/ersinkoc/phonebox).
+
 <p align="center">
   <b>English</b> ·
   <a href="docs/README.tr.md">Türkçe</a> ·

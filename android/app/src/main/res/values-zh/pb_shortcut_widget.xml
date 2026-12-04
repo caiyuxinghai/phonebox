@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_shortcut_small_label">电脑快捷键</string>
+    <string name="pb_shortcut_wide_label">电脑快捷键</string>
+    <string name="pb_shortcut_small_description">四个自定义电脑快捷键</string>
+    <string name="pb_shortcut_wide_description">八个自定义电脑快捷键</string>
+    <string name="pb_shortcut_heading">电脑快捷键</string>
+    <string name="pb_shortcut_edit">编辑</string>
+    <string name="pb_shortcut_choose">选择快捷键</string>
+    <string name="pb_widget_add_slot">添加快捷键</string>
+    <string name="pb_widget_launch_failed">无法执行快捷键，请检查 PhoneBox 连接。</string>
+    <string name="pb_widget_busy">PhoneBox 正忙</string>
+</resources>

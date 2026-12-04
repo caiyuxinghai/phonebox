@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_config_title">PhoneBox 桌面快捷键</string>
+    <string name="pb_config_capacity">为这个桌面小工具自选最多 %1$d 个快捷操作</string>
+    <string name="pb_config_reload">刷新列表</string>
+    <string name="pb_config_open">打开 PhoneBox</string>
+    <string name="pb_config_save">保存快捷键</string>
+    <string name="pb_config_loading">正在从电脑获取快捷键…</string>
+    <string name="pb_config_none_available">暂无快捷键。请在电脑上的 PhoneBox 设置中添加，然后刷新列表。</string>
+    <string name="pb_config_offline">无法获取快捷键。请打开 PhoneBox，确认已配对并连接电脑，然后刷新列表。</string>
+    <string name="pb_config_empty_slot">选择快捷键</string>
+    <string name="pb_config_slot_description">第 %1$d 格，%2$s</string>
+    <string name="pb_config_up">向上移动第 %1$d 格</string>
+    <string name="pb_config_down">向下移动第 %1$d 格</string>
+    <string name="pb_config_slot">第 %1$d 格</string>
+    <string name="pb_config_choose">选择 PhoneBox 快捷键</string>
+    <string name="pb_config_customize">修改名称和图标</string>
+    <string name="pb_config_clear">清空此格</string>
+    <string name="pb_config_reload_help">请先连接电脑，然后刷新快捷键列表。</string>
+    <string name="pb_config_name">卡片显示名称</string>
+    <string name="pb_config_icon">表情或符号（选填）</string>
+    <string name="pb_config_save_error">未能保存快捷键，请重试。</string>
+    <plurals name="pb_config_available">
+        <item quantity="other">找到 %d 个快捷键</item>
+    </plurals>
+</resources>

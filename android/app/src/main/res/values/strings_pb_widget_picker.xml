@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pb_picker_title">Choose an action</string>
+    <string name="pb_picker_back">Back</string>
+    <string name="pb_picker_search">Search by name</string>
+    <string name="pb_picker_shortcuts">My shortcuts</string>
+    <string name="pb_picker_apps">PC apps</string>
+    <string name="pb_picker_rename">Edit name</string>
+    <string name="pb_picker_clear">Clear slot</string>
+    <string name="pb_picker_no_results">No matches. Try another name.</string>
+    <string name="pb_picker_no_connection">No items yet. Go back and refresh after connecting to your computer.</string>
+    <string name="pb_picker_no_apps">No apps available. In PhoneBox on your computer, turn on the app catalog for the phone.</string>
+    <string name="pb_picker_no_shortcuts">No saved shortcuts. Add one in PhoneBox on your computer, then refresh.</string>
+    <string name="pb_picker_custom_help">For a portable app, file, website, or custom action, add a shortcut in PhoneBox on your computer and refresh here.</string>
+    <plurals name="pb_picker_results"><item quantity="one">%d result</item><item quantity="other">%d results</item></plurals>
+</resources>

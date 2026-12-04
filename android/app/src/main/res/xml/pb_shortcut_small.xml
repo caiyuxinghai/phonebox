@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="110dp"
+    android:minHeight="110dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:initialLayout="@layout/pb_shortcut_widget_small"
+    android:previewLayout="@layout/pb_shortcut_widget_small_preview"
+    android:previewImage="@drawable/pb_shortcut_small_preview"
+    android:configure="net.oxog.phonebox.deskpanel.ShortcutWidgetConfigActivity"
+    android:description="@string/pb_shortcut_small_description"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable"
+    android:resizeMode="none"
+    android:updatePeriodMillis="0" />
