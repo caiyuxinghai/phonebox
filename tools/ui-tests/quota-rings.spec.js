@@ -1,5 +1,47 @@
 const { test, expect } = require('@playwright/test');
 
+test('Codex keeps a wrapped forecast above the local session, including after refresh', async ({ page }) => {
+  await page.goto('/panel/');
+  const measurements = await page.evaluate(async () => {
+    const { D } = await import('/panel/main.js');
+    const { W } = await import('/panel/registry.js');
+    const box = document.createElement('div');
+    box.className = 'w w-quotas bare';
+    box.style.cssText = 'position:fixed;inset:0;width:600px;height:300px';
+    document.body.append(box);
+    const panel = W.quotas.create(box, { o: { providers: ['codex', 'claude'], pageSize: 2 } });
+    const now = Date.now();
+    D.quotas = { providers: [
+      { id: 'codex', name: 'Codex', plan: 'Plus', updatedAt: now, extra: 'Credits: 0',
+        limits: [
+          { label: '5-hour', percent: 18, resetsAt: now + 4 * 3600000 },
+          { label: 'Weekly', percent: 17, resetsAt: now + 149 * 3600000, windowSec: 604800 },
+        ],
+        codex: { model: 'example-model', effort: 'high', totalTokens: 19000000,
+          totalInput: 18000000, totalOutput: 56000, lastInput: 53000, contextWindow: 258000 } },
+      { id: 'claude', name: 'Claude', plan: '', limits: [] },
+    ] };
+    panel.update('quotas');
+    const find = selector => box.querySelector(selector);
+    const card = () => find('.q-card');
+    const forecast = find('.q-pace');
+    forecast.textContent = '按当前速率：3 天 20 小时后用尽';
+    const gap = () => find('.q-details').getBoundingClientRect().top - forecast.getBoundingClientRect().bottom;
+    const normal = gap();
+    box.style.height = '215px';
+    box.style.setProperty('--widget-font-scale', '1.5');
+    const short = gap();
+    card().scrollTop = card().scrollHeight;
+    const bottom = find('.q-details').getBoundingClientRect().bottom <= card().getBoundingClientRect().bottom + 1;
+    const scrolled = card().scrollTop > 0 && getComputedStyle(card()).overflowY === 'auto';
+    panel.update('quotas');
+    return { normal, short, bottom, scrolled, restored: card().scrollTop > 0 };
+  });
+  expect(measurements.normal).toBeGreaterThanOrEqual(4);
+  expect(measurements.short).toBeGreaterThanOrEqual(4);
+  expect(measurements).toMatchObject({ bottom: true, scrolled: true, restored: true });
+});
+
 // 配額卡有三個圓環（例如 Antigravity）時：每欄很窄、標籤行數也不同。圓環要同大小、頂端對齊，標籤不能超出自己的欄位。
 // A quota card with three rings (Antigravity has three): the columns are narrow and their labels differ in length. The rings
 // must be the same size and top-aligned, and no label may spill out of its own column.

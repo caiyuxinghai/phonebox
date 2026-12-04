@@ -640,6 +640,7 @@ W.quotas = {
       if (!D.quotas) return;
       const want = getProviders();
       const list = getItems();
+      const codexScroll = grid.querySelector('.q-codex')?.scrollTop || 0;
       grid.replaceChildren();
       if (!list.length) { grid.appendChild(h('div', 'empty', want.length ? tp('Quota data is unavailable for the selected providers') : tp('No quota providers enabled'))); return; }
 
@@ -662,6 +663,7 @@ W.quotas = {
         }
         const st = Q_STYLE[p.id.split('@')[0]] || { color: '#94a3b8', logo: '●' };
         const card = h('div', 'q-card' + (p.limits.length >= 4 ? ' q-card-compact' : ''));
+        if (p.id === 'codex') card.classList.add('q-codex');
         card.style.setProperty('--q', document.body.dataset.theme === 'white' ? st.light || 'var(--muted)' : st.color);
         card.style.flex = needsPaging && ps === 2 ? '1 1 0' : String(Math.max(1, p.limits.length) + 0.3);
         card.appendChild(h('div', 'q-head', h('span', 'q-logo', st.logo), h('span', 'q-name', p.name), h('span', 'q-plan', p.plan),
@@ -698,6 +700,11 @@ W.quotas = {
         card.append(h('div', 'q-foot', h('span', p.extra?.startsWith('Limit reached') ? 'q-alert' : null, quotaText(p.extra) || ''), p.error ? h('span', 'q-err', p.error) : h('span')));
 
         grid.appendChild(card);
+      }
+
+      if (codexScroll) {
+        const codex = grid.querySelector('.q-codex');
+        if (codex) codex.scrollTop = codexScroll;
       }
 
       if (needsPaging) {
